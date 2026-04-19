@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Homework Room 🌸</title>
+
+<!-- 🔥 สำคัญ: cloud ต้องใช้ path แบบนี้ -->
+<script src="/socket.io/socket.io.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:sans-serif;
+  background:linear-gradient(135deg,#ffd6e8,#ffe6f2);
+  text-align:center;
+}
+
+.container{
+  width:420px;
+  margin:20px auto;
+  background:white;
+  padding:15px;
+  border-radius:20px;
+}
+
+input,button{
+  padding:10px;
+  margin:5px;
+}
+
+button{
+  background:#ff4d6d;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+
+#room{display:none}
+
+.box{
+  background:#fff0f5;
+  margin:10px;
+  padding:10px;
+  border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🌸 Homework Room</h2>
+
+<input id="name" placeholder="ชื่อคุณ">
+
+<br>
+
+<button onclick="createRoom()">สร้างห้อง</button>
+
+<input id="roomCode" placeholder="รหัสห้อง">
+<button onclick="joinRoom()">เข้าห้อง</button>
+
+<div id="room">
+
+<h3>Room: <span id="code"></span></h3>
+
+<div class="box">
+  <h4>📚 การบ้าน</h4>
+
+  <input id="task" placeholder="งาน">
+  <input id="due" type="date">
+  <button onclick="addTask()">เพิ่ม</button>
+
+  <div id="taskList"></div>
+</div>
+
+<div class="box">
+  💬 Chat
+  <div id="chatBox"></div>
+  <input id="msg">
+  <button onclick="sendChat()">ส่ง</button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+const socket = io(); // 🔥 cloud auto connect
+
+let currentRoom="";
+
+/* create */
+function createRoom(){
+  socket.emit("createRoom",{name:name.value},res=>{
+    currentRoom=res.code;
+    room.style.display="block";
+    code.innerText=res.code;
+  });
+}
+
+/* join */
+function joinRoom(){
+  socket.emit("joinRoom",{name:name.value,code:roomCode.value},res=>{
+    if(res.error) return alert("ไม่มีห้อง");
+    currentRoom=roomCode.value;
+    room.style.display="block";
+    code.innerText=currentRoom;
+  });
+}
+
+/* task */
+function addTask(){
+  socket.emit("addTask",{
+    code:currentRoom,
+    task:task.value,
+    due:due.value
+  });
+}
+
+/* chat */
+function sendChat(){
+  socket.emit("chat",{
+    code:currentRoom,
+    msg:msg.value
+  });
+  msg.value="";
+}
+
+/* update */
+socket.on("updateRoom",(room)=>{
+  taskList.innerHTML = room.tasks.map(t=>`
+    <div>📚 ${t.task} - ${t.due}</div>
+  `).join("");
+});
+
+/* chat */
+socket.on("chat",(msg)=>{
+  chatBox.innerHTML += `<div>${msg}</div>`;
+});
+</script>
+
+</body>
+</html>
